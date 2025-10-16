@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Game</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
+</head>
+
+<body class="bg-[#312e2b] text-white flex justify-center items-center min-h-screen p-4">
+
+    <main class="w-full max-w-4xl mx-auto flex flex-col md:flex-row gap-4">
+
+        <div class="w-full md:w-2/3">
+            <div class="flex items-center bg-[#262421] p-2 rounded-t-md">
+                <span class="text-lg">🤖</span>
+                <span class="font-bold ml-2">SimpleBot (1200)</span>
+            </div>
+
+                        <div id="myBoard" class="w-full"></div>
+
+            <div class="flex items-center bg-[#262421] p-2 rounded-b-md justify-between">
+                <div class="flex items-center">
+                    <span class="text-lg">👤</span>
+                    <span class="font-bold ml-2">You (Player)</span>
+                </div>
+                 <button id="newGameBtn" class="bg-gray-500 hover:bg-gray-600 px-3 py-1 text-sm rounded">New Game</button>
+            </div>
+            <div id="status" class="text-center mt-2 font-semibold"></div>
+        </div>
+
+        <div class="w-full md:w-1/3 bg-[#262421] rounded-md p-4 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-lg border-b border-gray-600 pb-2">Moves</h3>
+                <p class="text-gray-400 mt-4 text-sm">Move history will appear here.</p>
+            </div>
+            <div class="bg-blue-600 text-center p-6 rounded-md mt-4">
+                <h3 class="font-bold">Bring Your Love Of Chess Out</h3>
+                <button class="bg-blue-800 hover:bg-blue-900 mt-2 px-4 py-2 rounded">See Merch</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        var board = null;
+        var game = new Chess();
+        var $status = $('#status');
+
+        function onDragStart(source, piece, position, orientation) {
+            // Do not pick up pieces if the game is over
+            if (game.game_over()) return false;
+
+            // Only pick up pieces for the side to move
+            if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
+                return false;
+            }
+        }
+        
+        // Function to make a random move for the AI
+        function makeRandomMove() {
+            var possibleMoves = game.moves();
+            // Game over
+            if (possibleMoves.length === 0) return;
+
+            var randomIdx = Math.floor(Math.random() * possibleMoves.length);
+            game.move(possibleMoves[randomIdx]);
+            board.position(game.fen());
+            updateStatus();
+        }
+
+        function onDrop(source, target) {
+            // See if the move is legal
+            var move = game.move({
+                from: source,
+                to: target,
+                promotion: 'q' // NOTE: always promote to a queen for simplicity
+            });
+
+            // Illegal move
+            if (move === null) return 'snapback';
+            
+            updateStatus();
+            
+            // Make a random move for black after a short delay
+            window.setTimeout(makeRandomMove, 250);
+        }
+
+        // update the board position after the piece snap
+        // for castling, en passant, pawn promotion
+        function onSnapEnd() {
+            board.position(game.fen());
+        }
+
+        // Function to update the game status text
+        function updateStatus() {
+            var status = '';
+            var moveColor = 'White';
+            if (game.turn() === 'b') {
+                moveColor = 'Black';
+            }
+
+            if (game.in_checkmate()) {
+                status = 'Game over, ' + moveColor + ' is in checkmate.';
+            } else if (game.in_draw()) {
+                status = 'Game over, drawn position.';
+            } else {
+                status = moveColor + ' to move.';
+                if (game.in_check()) {
+                    status += ' ' + moveColor + ' is in check.';
+                }
+            }
+            $status.html(status);
+        }
+
+        var config = {
+            draggable: true,
+            position: 'start',
+            onDragStart: onDragStart,
+            onDrop: onDrop,
+            onSnapEnd: onSnapEnd,
+            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+        };
+        board = Chessboard('myBoard', config);
+
+        // Event listener for the "New Game" button
+        $('#newGameBtn').on('click', function() {
+            game.reset();
+            board.start();
+            updateStatus();
+        });
+
+        updateStatus();
+    </script>
+</body>
+</html>
